@@ -40,11 +40,15 @@ def _open_docx(path: Path) -> WordDocument:
 
 
 def _format_mm(value):
-    return f"{value.mm:g} мм".replace(".", ",") if value is not None else "Не задано"
+    return f"{_number(round(value.mm, 2))} мм" if value is not None else "Не задано"
 
 
 def _number(value):
     return f"{value:g}".replace(".", ",")
+
+
+def _equal_length(actual, expected):
+    return actual is not None and actual.twips == expected.twips
 
 
 def _check_sections(document, fix):
@@ -52,8 +56,8 @@ def _check_sections(document, fix):
         location = f"Раздел {index}"
         width, height = section.page_width, section.page_height
         if (
-            width != profile.PAGE_WIDTH
-            or height != profile.PAGE_HEIGHT
+            not _equal_length(width, profile.PAGE_WIDTH)
+            or not _equal_length(height, profile.PAGE_HEIGHT)
             or section.orientation != WD_ORIENT.PORTRAIT
         ):
             orientation = "книжная" if section.orientation == WD_ORIENT.PORTRAIT else "альбомная"
@@ -70,7 +74,7 @@ def _check_sections(document, fix):
 
         for attribute, label, expected in profile.MARGINS:
             actual = getattr(section, attribute)
-            if actual != expected:
+            if not _equal_length(actual, expected):
                 yield Issue(location, label, _format_mm(actual), _format_mm(expected))
                 if fix:
                     setattr(section, attribute, expected)
@@ -90,10 +94,11 @@ def _elements_in_styles(styles, tag):
 
 def _first_attribute(elements, child, attribute):
     """Ищет атрибут от прямого форматирования к стилям и умолчаниям."""
+    path = "/".join(qn(part) for part in child.split("/"))
     for element in elements:
         if element is None:
             continue
-        node = element.find(qn(child))
+        node = element.find(path)
         if node is not None:
             value = node.get(qn(attribute))
             if value is not None:
@@ -158,7 +163,7 @@ def _check_paragraph_format(paragraph, location, properties, fix):
 
     indent = _first_line_indent(properties)
     if indent != profile.FIRST_LINE_INDENT.twips:
-        actual = f"{_number(indent / 56.7)} см" if isinstance(indent, int) else indent
+        actual = f"{_number(round(indent / 56.7, 2))} см" if isinstance(indent, int) else indent
         yield Issue(location, "Абзацный отступ", actual, "1,25 см")
         if fix:
             paragraph_format.first_line_indent = profile.FIRST_LINE_INDENT
