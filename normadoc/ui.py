@@ -4,7 +4,6 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
-from . import profile
 from .formatting import DocumentError, check_document, format_copy
 
 
@@ -20,11 +19,10 @@ class NormaDocWindow(ttk.Frame):
     def _build(self):
         self.pack(fill="both", expand=True)
         self.columnconfigure(0, weight=1)
-        self.rowconfigure(2, weight=1)
+        self.rowconfigure(1, weight=1)
 
-        ttk.Label(self, text=profile.PROFILE_NAME).grid(row=0, column=0, sticky="w")
         file_row = ttk.Frame(self)
-        file_row.grid(row=1, column=0, sticky="ew", pady=(8, 10))
+        file_row.grid(row=0, column=0, sticky="ew", pady=(0, 10))
         file_row.columnconfigure(1, weight=1)
         ttk.Label(file_row, text="Документ").grid(row=0, column=0, padx=(0, 6))
         ttk.Entry(file_row, textvariable=self.file_text, state="readonly").grid(
@@ -38,7 +36,7 @@ class NormaDocWindow(ttk.Frame):
         self.check_button.state(["disabled"])
 
         table = ttk.LabelFrame(self, text="Результаты проверки", padding=5)
-        table.grid(row=2, column=0, sticky="nsew")
+        table.grid(row=1, column=0, sticky="nsew")
         table.rowconfigure(0, weight=1)
         table.columnconfigure(0, weight=1)
         self.results = ttk.Treeview(table, columns=("where", "what", "actual", "target"), show="headings")
@@ -56,7 +54,7 @@ class NormaDocWindow(ttk.Frame):
         self.results.configure(yscrollcommand=scroll.set)
 
         footer = ttk.Frame(self)
-        footer.grid(row=3, column=0, sticky="ew", pady=(8, 0))
+        footer.grid(row=2, column=0, sticky="ew", pady=(8, 0))
         footer.columnconfigure(0, weight=1)
         ttk.Label(footer, textvariable=self.status, wraplength=420).grid(row=0, column=0, sticky="w")
         self.save_button = ttk.Button(footer, text="Исправить и сохранить…", command=self._save)

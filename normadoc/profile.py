@@ -2,7 +2,6 @@
 
 from docx.shared import Mm, Pt
 
-PROFILE_NAME = "Курсовая работа РТУ МИРЭА"
 PAGE_WIDTH = Mm(210)
 PAGE_HEIGHT = Mm(297)
 MARGINS = (
