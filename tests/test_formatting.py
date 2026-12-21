@@ -110,6 +110,48 @@ class FormattingTests(unittest.TestCase):
         format_copy(self.source, self.target)
         self.assertEqual(check_document(self.target), [])
 
+    def test_displays_indent_in_centimeters(self):
+        document = Document()
+        paragraph = document.add_paragraph("Абзац для проверки отступа.")
+        paragraph.paragraph_format.first_line_indent = Mm(10)
+        document.save(self.source)
+
+        issue = next(item for item in check_document(self.source) if item.parameter == "Абзацный отступ")
+        self.assertEqual((issue.actual, issue.expected), ("1 см", "1,25 см"))
+        format_copy(self.source, self.target)
+        self.assertEqual(Document(self.target).paragraphs[0].paragraph_format.first_line_indent.twips,
+                         Mm(12.5).twips)
+
+    def test_preserves_paragraphs_with_office_math(self):
+        document = Document()
+        for inline in (True, False):
+            paragraph = document.add_paragraph("Перед формулой " if inline else "Формула ")
+            paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            paragraph.runs[0].font.size = Pt(11)
+            equation = OxmlElement("m:oMath")
+            run = OxmlElement("m:r")
+            text = OxmlElement("m:t")
+            text.text = "x+1"
+            run.append(text)
+            equation.append(run)
+            if inline:
+                paragraph._p.append(equation)
+            else:
+                display = OxmlElement("m:oMathPara")
+                display.append(equation)
+                paragraph._p.append(display)
+        document.add_paragraph("Обычный абзац.")
+        document.save(self.source)
+        original = [paragraph._p.xml for paragraph in Document(self.source).paragraphs[:2]]
+
+        issues = check_document(self.source)
+        self.assertTrue(any(issue.location == "Абзац 3" for issue in issues))
+        self.assertFalse(any(issue.location in {"Абзац 1", "Абзац 2"} for issue in issues))
+        self.assertEqual(format_copy(self.source, self.target), issues)
+        result = Document(self.target)
+        self.assertEqual([paragraph._p.xml for paragraph in result.paragraphs[:2]], original)
+        self.assertEqual(result.paragraphs[2].alignment, WD_ALIGN_PARAGRAPH.JUSTIFY)
+
     def test_rejects_writing_over_input_or_existing_output(self):
         Document().save(self.source)
         self.target.write_bytes(b"existing")

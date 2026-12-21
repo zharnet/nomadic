@@ -12,7 +12,7 @@ from docx.enum.section import WD_ORIENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.opc.exceptions import PackageNotFoundError
 from docx.oxml.ns import qn
-from docx.shared import RGBColor
+from docx.shared import RGBColor, Twips
 from lxml.etree import XMLSyntaxError
 
 from . import profile
@@ -132,7 +132,9 @@ def _eligible_paragraph(paragraph, styles):
     if _first_attribute(properties, "w:numPr/w:numId", "w:val") not in (None, "0"):
         return False
 
-    special_tags = {qn(tag) for tag in ("w:drawing", "w:pict", "w:instrText", "w:fldSimple")}
+    special_tags = {
+        qn(tag) for tag in ("w:drawing", "w:pict", "w:instrText", "w:fldSimple", "m:oMath", "m:oMathPara")
+    }
     return not any(node.tag in special_tags for node in paragraph._p.iter())
 
 
@@ -163,7 +165,7 @@ def _check_paragraph_format(paragraph, location, properties, fix):
 
     indent = _first_line_indent(properties)
     if indent != profile.FIRST_LINE_INDENT.twips:
-        actual = f"{_number(round(indent / 56.7, 2))} см" if isinstance(indent, int) else indent
+        actual = f"{_number(round(Twips(indent).cm, 2))} см" if isinstance(indent, int) else indent
         yield Issue(location, "Абзацный отступ", actual, "1,25 см")
         if fix:
             paragraph_format.first_line_indent = profile.FIRST_LINE_INDENT
